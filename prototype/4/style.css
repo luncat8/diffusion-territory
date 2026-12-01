@@ -1,0 +1,114 @@
+:root {
+	--bg: #111;
+	--panel: #1a1a1a;
+	--line: #333;
+	--fg: #ddd;
+	--dim: #888;
+	--r: #f66;
+	--g: #6f6;
+	--b: #66f;
+}
+
+* { box-sizing: border-box; }
+
+body {
+	margin: 0;
+	padding: 16px;
+	background: var(--bg);
+	color: var(--fg);
+	font: 13px/1.4 system-ui, sans-serif;
+}
+
+header h1 { font-size: 18px; margin: 0 0 4px; }
+header h1 span { color: var(--dim); font-weight: 400; }
+header p { margin: 0 0 12px; color: var(--dim); }
+
+main { display: flex; gap: 16px; align-items: flex-start; }
+
+.stage { position: relative; }
+#map {
+	display: block;
+	width: 512px;
+	height: 512px;
+	border: 1px solid var(--line);
+	image-rendering: pixelated;
+	cursor: crosshair;
+}
+#tip {
+	position: absolute;
+	top: 0;
+	left: 0;
+	background: rgba(0, 0, 0, 0.85);
+	border: 1px solid var(--line);
+	padding: 4px 8px;
+	font: 12px/1.5 monospace;
+	white-space: pre;
+	pointer-events: none;
+	z-index: 2;
+}
+.views { display: flex; gap: 6px; margin-top: 8px; }
+.vbtn {
+	background: var(--panel);
+	color: var(--fg);
+	border: 1px solid var(--line);
+	padding: 4px 10px;
+	cursor: pointer;
+}
+.vbtn.on { border-color: #fff; }
+#stats {
+	margin: 8px 0 0;
+	font: 12px/1.5 monospace;
+	color: var(--dim);
+}
+
+.panel {
+	width: 380px;
+	background: var(--panel);
+	border: 1px solid var(--line);
+	padding: 12px;
+}
+.group { margin-bottom: 16px; }
+.group h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); margin: 0 0 8px; }
+
+.row { margin-bottom: 6px; }
+.row label { display: flex; justify-content: space-between; }
+.row output { font-family: monospace; color: var(--dim); }
+.row input[type="range"] { width: 100%; }
+.row select { width: 100%; background: var(--bg); color: var(--fg); border: 1px solid var(--line); padding: 2px; }
+
+.bhead, .bline {
+	display: grid;
+	grid-template-columns: 34px 1fr 28px 28px 130px 64px;
+	gap: 6px;
+	align-items: center;
+}
+.bhead { color: var(--dim); font-size: 11px; margin-bottom: 4px; }
+.bline { margin-bottom: 6px; }
+.btag { font-weight: 700; }
+.bline input[type="range"] { width: 100%; }
+.bread { font-family: monospace; font-size: 11px; color: var(--fg); }
+.bbord { font-family: monospace; font-size: 11px; color: var(--dim); }
+
+#players { display: flex; gap: 6px; align-items: center; }
+.pick {
+	width: 28px;
+	height: 28px;
+	border: 1px solid var(--line);
+	background: var(--bg);
+	color: var(--fg);
+	cursor: pointer;
+}
+.pick.p0 { color: var(--r); }
+.pick.p1 { color: var(--g); }
+.pick.p2 { color: var(--b); }
+.pick.on { border-color: #fff; }
+.hint { color: var(--dim); font-size: 11px; }
+
+.btns { display: flex; gap: 6px; }
+.btns button {
+	background: var(--bg);
+	color: var(--fg);
+	border: 1px solid var(--line);
+	padding: 6px 14px;
+	cursor: pointer;
+}

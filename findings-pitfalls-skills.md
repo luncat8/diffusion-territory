@@ -262,3 +262,19 @@ mask on revert, and highlight both the pair checkbox and the focus slider.
 the baseline already layers the selected scene profile over the boot settings. In DOM checks, stub `Task.roll`
 with a fixed sequence rather than replacing global `Math.random`, which leaks into other checks and jsdom
 internals.
+
+## Array.indexOf with a fresh array literal never matches
+
+`PAIRS.indexOf([d, c])` creates a new array each call, and `indexOf` uses strict equality, so it always
+returns -1. A directed-pair lookup needs a precomputed table: `PAIR_IDX[owner*3+competitor] = slot`, built
+once from the pair list. The bug is silent (index -1 reads `undefined`, which is falsy), so a gate that
+depends on it just never opens. prototype/4 hit this in losses and attention emit.
+
+## jsdom has no canvas and no rAF: stub both, reach globals via eval
+
+jsdom's `getContext('2d')` returns null without `@napi-rs/canvas`, and `requestAnimationFrame` is undefined.
+For a sim smoke test, stub `HTMLCanvasElement.prototype.getContext` with a no-op context (createImageData
+returning a real buffer) and `requestAnimationFrame = () => 0`, `performance.now = () => 0`. Top-level
+`const` in classic scripts is not on `window`, so reach the sim objects with `w.eval('Field')` etc., not
+`w.Field`. Scripts must be inlined as real `<script>` tags with `runScripts: 'dangerously'` for the
+boot path to run.

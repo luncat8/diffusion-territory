@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>diffusion territory — prototype 4</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+	<h1>diffusion territory <span>prototype 4</span></h1>
+	<p>gas-only phase 4: spawn growth, ratio combat losses, relief/reaction maps, concentration attention movement.</p>
+</header>
+<main>
+	<section class="stage">
+		<canvas id="map" width="512" height="512"></canvas>
+		<div id="tip" hidden></div>
+		<div class="views" id="views"></div>
+		<pre id="stats"></pre>
+	</section>
+	<aside class="panel">
+		<div class="group">
+			<h2>rules</h2>
+			<div id="rows"></div>
+		</div>
+		<div class="group">
+			<h2>behavior</h2>
+			<div class="bhead"><span></span><span>share</span><span>grad</span><span>atk</span><span>amounts</span><span>border</span></div>
+			<div id="behavior"></div>
+			<p class="hint">grad = move by competitor gradient (open border ⇒ free pass); atk = attack.</p>
+		</div>
+		<div class="group">
+			<h2>paint</h2>
+			<div id="players"></div>
+		</div>
+		<div class="group btns">
+			<button id="pause">pause</button>
+			<button id="clear">clear</button>
+		</div>
+	</aside>
+</main>
+<script src="settings.js"></script>
+<script src="field.js"></script>
+<script src="maps.js"></script>
+<script src="spawn.js"></script>
+<script src="losses.js"></script>
+<script src="attention.js"></script>
+<script src="pressure.js"></script>
+<script src="source.js"></script>
+<script src="view.js"></script>
+<script src="controls.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
