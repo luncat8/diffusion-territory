@@ -1,0 +1,13 @@
+implement in prototype/particle/
+
+based on 
+draft-4.md
+
+particle system of fresh-tired worker. separate engine where we have particles, that represent workers. 
+- fresh workers particle move by gradient to competitor as Behavior-GUI said
+- they slowly tired during time and due possible reactions.
+- they randomly write to cell map or spawn from it to create gradient that we can read for some purposes.
+- to pass closed border worker split to some small amount that can pass border.
+- tired workers move by gradient back home (gradient should be smooth enough to avoid same worker move by his own gradient or sit forever)
+- once home, they slowly rest.
+- on GPU possible to alow races to write cells without atomics, some loss will be accepted and compensated on particle level or by spawn amount. it is not very important to keep exact workers on map because of random behavior of particle engine. think how this could work.
