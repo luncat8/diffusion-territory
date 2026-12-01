@@ -86,7 +86,7 @@ const Diffuse = {
 							if (rDom !== NO_COLOR && rDom !== c) {
 								if (dDom === c || dDom === NO_COLOR) {
 									const q = rDom;
-									const open = s.isAttack[c][q] && s.borderOpen[c][q];
+									const open = s.borderOpen[c][q];
 									if (!open) {
 										if (donorAmt > 0 && donorAmt < thr) {
 											kk = trickK;

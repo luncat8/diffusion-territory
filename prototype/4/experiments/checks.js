@@ -174,6 +174,17 @@ leaked = 0;
 for (let y = 0; y < H; y++) if (Field.v[(y * W + 11) * 3] > 0) leaked++;
 check('open_mixes', leaked > 0, `mixed=${leaked}`);
 
+setup({ diffusion: 100, blockForeign: 1, spawnRate: 0, reaction: 0 });
+Settings.borderOpen[0][1] = 1;
+for (let y = 0; y < H; y++) {
+	Field.v[(y * W + 10) * 3] = 200 * FP_ONE;
+	Field.v[(y * W + 11) * 3 + 1] = 200 * FP_ONE;
+}
+run(50);
+leaked = 0;
+for (let y = 0; y < H; y++) if (Field.v[(y * W + 11) * 3] > 0) leaked++;
+check('open_without_attack', leaked > 0, `mixed=${leaked}`);
+
 // attraction pulls mass toward target border
 setup({ diffusion: 100, brownian: 0, spawnRate: 0, reaction: 0, attractionEmit: 4, attractionDiffusion: 25, attractionFade: 2, attractionDrift: 100, blockForeign: 1 });
 for (let y = 0; y < H; y++) {

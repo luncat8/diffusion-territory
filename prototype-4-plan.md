@@ -1,16 +1,16 @@
-# prototype 4 — cultural influence: spawn, losses, relief, attention
+# prototype 4 — cultural influence: spawn, losses, relief, attention (gas base)
 
-128×128 grid, three players (R, G, B) as pigment concentrations in Q12.12 `Int32Array` (`FP = 12`, 1 display unit = 4096). Base motion is the prototype/A engine: parity Brownian exchange, conservative edge diffusion with ±1 quantum anti-stall, optional masked multigrid pressure equalisation, per-cell cap as inflow ceiling. Open `prototype/4/index.html` directly (`file://`) or serve the root folder. No build, no modules, classic `<script>` tags in load order.
+128×128 grid, three players (R, G, B) as pigment concentrations in planar Q12.12 `Int32Array` (`FP = 12`, 1 display unit = 4096, `Field.ch[0..2]`). Base motion is the main gas engine: staggered-grid compressible gas dynamics with per-pair transport, bulk pressure and VOF species routing, per-cell cap as inflow ceiling. Open `prototype/4/index.html` directly (`file://`) or serve the root folder. No build, no modules, classic `<script>` tags in load order.
 
 Prototype 4 adds four systems on top of that base: per-cell spawn with three growth laws, asymmetric losses by amount ratio and attacker/defender role, two static relief fields, and per-competitor attention that pulls a player's pigment toward a chosen border. Border ownership is configurable. The storyline mapping (towns, monasteries, capitals, castles vs suburbs, trade, ports, universities, roads) is realised through the relief fields.
 
 ## base engine (reused)
 
-- `Field.v` interleaved `[R,G,B]` per cell, `Field.dom` dominant player or `NO_COLOR`, `Field.src` painted sources, `Field.cap`/`Field.budget` per player.
-- `Tick.run` order: `analyze` → `caps` → `inject` (sources) → `spawn` → `attraction.emit` → substeps of `brownian` + `diffusion` (with attention drift) → `react` (asymmetric) → `trickle.fade` → `deplete` → `pressure.equalize` → `analyze`. The final `analyze` keeps `owned`/`total` fresh for stats/view; it is one linear pass and is the documented cost.
-- Motion kernels are mass-exact: one flux per edge applied to both ends, `settle()` hands deep debt to the richest neighbour, never clamps to zero.
+- `Field.ch[0..2]` planar `[R,G,B]` per cell, `Field.dom` dominant player or `NO_COLOR`, `Field.src` painted sources, `Field.cap`/`Field.budget` per player.
+- `Tick.run` order: `analyze` → `caps` → `inject` (sources) → `spawn` → `attraction.emit` → `gas.step` (with attention drift) → `react` (asymmetric) → `trickle.fade` → `analyze`. The final `analyze` keeps `owned`/`total` fresh for stats/view; it is one linear pass and is the documented cost.
+- Motion is mass-exact: one flux per edge applied to both ends, `Gas.outScale` normalisation so the donor never goes negative, never clamps to zero.
 - Caps limit inflow and injection only; outflow is unconstrained, so a shrinking territory drains instead of freezing. `capEff[p] = cap[p] || CAP_MAX * FP_ONE` is the effective ceiling when `capBase = 0` (no limit); all spawn laws use `capEff`.
-- Brownian is an intra-territory shuffle: a swap between two owned cells with different `dom` is always blocked, regardless of per-pair `isAttack`/`borderOpen`. Open borders mix via diffusion only. Pressure respects `dom` walls and ignores per-pair open/closed (known limitation; pressure defaults off).
+- Gas transport respects per-pair `borderOpen`: an open border mixes at the full gas rate, a closed border blocks exactly except for the sub-threshold trickle. `isAttack` does not gate crossing; it only selects the loss role (attacker/defender). Global `blockForeign`/`foreignRate` remain as admin overrides: `blockForeign = 1` forces all borders closed, `foreignRate` sets the uniform foreign flux when blocking is off.
 
 ## spawn
 
@@ -73,7 +73,7 @@ For each ordered pair `(p, q)` — "p attends q" — there is an attraction fiel
 
 **Drift.** If `isMove[p][q]` is on, p's pigment flux on each edge where both ends are `p` or `NO_COLOR` gains a drift term toward the neighbour with higher `A[p][q]`: `A_grad = (A_b - A_a) / (1 + A_a + A_b)` (range −1..1, bounded even when `A` is large), `drift = attractionDrift * A_grad * amount` with `attractionDrift` 0..100 % (default 30 %, `driftCoeff = attractionDrift / 100`). Drift from both competitors sums for channel `p`. The drift is added to the diffusion flux for channel `p` only; outgoing flux per cell is normalised by `outScale = min(1, amount / outSum)` (same pattern as `Gas.outScale`) so the donor never goes negative. If `isMove` is off, `A[p][q]` still diffuses and fades but exerts no force.
 
-**Defence and border crossing.** `isAttack[p][q]` selects the role for losses and whether p may cross the p–q border. If `isAttack` is off (defence), p's pigment never diffuses or drifts into a q-dominated cell, even if `isMove` is on — it piles up at the border. If `isAttack` is on and `borderOpen[p][q]` is on, p's pigment diffuses across the border at the full diffusion rate. If `isAttack` is on but the border is closed, only the trickle below applies.
+**Defence and border crossing.** `borderOpen[p][q]` alone decides crossing: if on, p's pigment crosses the p–q border at the full gas rate (mixes freely); if off, p's pigment never crosses into a q-dominated cell, even if `isMove` is on — it piles up at the border and only the trickle below leaks. `isAttack[p][q]` does not gate crossing; it only selects the loss role (attacker loses more, defender loses less). An open border without attack mixes symmetrically (both defenders); an open border with attack mixes asymmetrically.
 
 **Trickle.** A pigment amount below `reactionThreshold` (independent slider, default 12 display units, same default as `spawnThreshold` but not linked) in a foreign-dominated cell never triggers reaction and never counts as dominance. On a closed border edge, only donor amounts below `reactionThreshold` diffuse, at `trickleRate` (default 10 % of the diffusion flux: `flux * trickleRate / 100`); bulk amounts are blocked exactly (branch, not low permeability). Sub-threshold pigment in a foreign cell decays by `trickleFade` (default 1 %/tick: `amount *= (1 - trickleFade / 100)`) in the `trickle.fade` step after `react`. This is the only way a closed border leaks, and it cannot sustain itself: without a source on the far side it fades out.
 
@@ -86,7 +86,7 @@ One row per ordered pair `(p, q)`, six rows total, grouped by `p`. Each row is a
 - slider: target % for `q` (the complementary slider for the other competitor mirrors it).
 - checkbox `move`: `isMove[p][q]` — follow q's attraction gradient.
 - checkbox `attack`: `isAttack[p][q]` — attacker role in losses; off means defence (no border crossing).
-- checkbox `open`: `borderOpen[p][q]` — border open, pigment passes freely when attacking.
+- checkbox `open`: `borderOpen[p][q]` — border open, pigment passes freely (mixes) regardless of attack.
 - readout: `0.80 G vs 0.91 R` — average p amount in p-side border cells vs average q amount in q-side border cells, in display units with two decimals, coloured by the respective player colour.
 - readout: `12 cells · 120.0 km` — border length: number of 4-neighbour adjacencies between p-dominated and q-dominated cells, and length in km at `1 cell = 10 km`.
 
@@ -115,11 +115,10 @@ Cultural influence shares the war-game intuition that towns and fortifications d
 - `settings.js` — all defaults above, including per-pair tables as 3×3 nested arrays (`target` 0..100, `isMove`/`isAttack`/`borderOpen` 0/1, diagonal unused) initialised to 50/50, move on, attack off, border closed.
 - `field.js` — grid, `analyze` with `borderMode`, caps, `settle`, `sample` (tooltip now includes relief and border stats).
 - `source.js` — painted sources (unchanged) plus `spawn` (three laws, territory-only gate, budget apportionment).
-- `diffuse.js` — Brownian, diffusion with attention drift and border/trickle rules, depletion.
+- `gas.js` — staggered gas dynamics with attention drift and border/trickle rules (fork of main `gas.js`, planar `Field.ch`).
 - `attraction.js` — six attraction fields, emission, diffusion, fade, drift helper.
 - `relief.js` — seeded value noise, feature splats, `reliefDef`/`reliefReact` generation, ramp function (drawing stays in `view.js`).
 - `react.js` — asymmetric losses (amount ratio × attacker/defender × relief), fractional carry, trickle exemption.
-- `pressure.js` — masked multigrid equaliser (unchanged, respects new `dom`).
 - `tick.js` — step order above.
 - `view.js` — canvas, tooltip, relief overlay, source marks, cursor.
 - `controls.js` — global sliders, behaviour rows, relief buttons, paint pickers.
@@ -128,7 +127,7 @@ Cultural influence shares the war-game intuition that towns and fortifications d
 
 ## validation
 
-- `node experiments/checks.js`: mass exactness of motion with attention on/off; spawn laws (constant adds fixed, linear scales with amount, easy-in-easy-out is zero at threshold and cap); territory-only gate blocks minority growth; loss test case `1.0 attacker vs 0.5 defender → 0.48 / 0.48` (±1 quantum); defender stacking `larger defender → 0.64 / 1.44` (±1 quantum); relief `1.5` halves defender loss; trickle below threshold never reacts and fades to zero; closed border holds wall except trickle; open border mixes; attraction pulls mass toward the target border and fade leaves a residual near the other border; border modes (majority/plurality/absolute) and threshold; border length counting. `load.js` SIM order is `settings, field, relief, attraction, source, diffuse, react, pressure, tick`.
+- `node experiments/checks.js`: mass exactness of motion with attention on/off; spawn laws (constant adds fixed, linear scales with amount, easy-in-easy-out is zero at threshold and cap); territory-only gate blocks minority growth; loss test case `1.0 attacker vs 0.5 defender → 0.48 / 0.48` (±1 quantum); defender stacking `larger defender → 0.64 / 1.44` (±1 quantum); relief `1.5` halves defender loss; trickle below threshold never reacts and fades to zero; closed border holds wall except trickle; open border mixes without attack; attraction pulls mass toward the target border and fade leaves a residual near the other border; border modes (majority/plurality/absolute) and threshold; border length counting. `load.js` SIM order is `settings, field, relief, attraction, source, gas, react, tick`.
 - `node experiments/dom-smoke.js`: boot, slider count, six behaviour rows with live 100 % mirroring, relief view toggle, paint/erase, tooltip with relief, pause/step/reset, rAF loop.
 - `node experiments/snapshot.js`: PNG renders of spawn, relief overlay, and attention pull for visual inspection.
 
