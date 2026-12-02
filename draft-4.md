@@ -8,6 +8,8 @@ consult with draft.txt for main design (do not copy paste whole main index and o
 
 use gas model without brownian motion and other stuff. 
 
+ensure each color pair has buttons 'move' to border, 'attack', 'open' border
+
 ### spawn
 
 #### spawn variants in settings
