@@ -15,6 +15,7 @@ function setup(over) {
 	Object.assign(Settings, {
 		gasSpeed: 65,
 		gasDamping: 15,
+		gasRest: 0,
 		depletion: 0,
 		mixMask: 0,
 		mixRate: [50, 50, 50],
@@ -436,6 +437,29 @@ Field.analyze();
 check('pair_cells_counted',
 	Field.pairCells[0] === 2 && Field.pairCells[1] === 1 && Field.pairCells[2] === 1,
 	`pairs=${Field.pairCells.join('/')}`);
+
+// 30. Rest density keeps a painted blob dense and visible instead of a fading vacuum ring
+function paintedPeak(rest, mix) {
+	setup({ gasRest: rest, sourceRate: 0, mixMask: mix, mixRate: [55, 55, 55] });
+	Source.paint(64, 64, 0, true, 2);
+	Source.paint(30, 64, 1, true, 2);
+	const m0 = massOf(0), m1 = massOf(1);
+	run(300);
+	let peak = 0, dense = 0;
+	for (let i = 0; i < Field.n; i++) {
+		const v = Field.ch[0][i] / FP_ONE;
+		if (v > peak) peak = v;
+		if (v >= 100) dense++;
+	}
+	return { peak: Math.round(peak), dense, exact: massOf(0) === m0 && massOf(1) === m1 };
+}
+const vacuum = paintedPeak(0, 0);
+const held = paintedPeak(128, 0);
+const heldMix = paintedPeak(128, 1);
+check('rest_density_holds_paint', vacuum.peak < 60 && held.peak >= 100 && held.dense >= 8 && held.exact,
+	`vacuum=${vacuum.peak} rest=${held.peak} dense=${held.dense} mass_ok=${held.exact}`);
+check('rest_density_holds_mixed_paint', heldMix.peak >= 100 && heldMix.dense >= 8 && heldMix.exact,
+	`rest=${heldMix.peak} dense=${heldMix.dense} mass_ok=${heldMix.exact}`);
 
 console.log(`failures=${failures}`);
 process.exit(failures ? 1 : 0);

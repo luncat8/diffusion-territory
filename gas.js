@@ -1,5 +1,5 @@
 // owns: staggered-grid compressible gas dynamics, per-pair transport, and depletion
-// edit for: wave speed/damping mapping, unmixable VOF routing, pair permeability, or sinks
+// edit for: wave speed/damping mapping, rest density, unmixable VOF routing, pair permeability, or sinks
 
 const Gas = {
 	w: 0,
@@ -7,6 +7,7 @@ const Gas = {
 	n: 0,
 	k: 0,
 	damp: 0,
+	rest: 0,
 	invRef: 0,
 	lastMode: -1,
 	response: null,
@@ -23,6 +24,7 @@ const Gas = {
 	sax: null,
 	say: null,
 	ptot: null,
+	press: null,
 	outSum: null,
 	outScale: null,
 
@@ -40,6 +42,7 @@ const Gas = {
 		this.sax = [new Float64Array(this.n), new Float64Array(this.n), new Float64Array(this.n)];
 		this.say = [new Float64Array(this.n), new Float64Array(this.n), new Float64Array(this.n)];
 		this.ptot = new Int32Array(this.n);
+		this.press = new Float64Array(this.n);
 		this.signal = new Int32Array(this.n * 3);
 		this.outSum = new Float64Array(this.n);
 		this.outScale = new Float64Array(this.n);
@@ -72,6 +75,7 @@ const Gas = {
 
 	// Von Neumann bound: k < (1 + damp) / 4 ensures linear wave stability on 4-neighbor grid
 	updateParams(s) {
+		this.rest = Math.max(0, s.gasRest) * FP_ONE;
 		if (s.gasSpeed <= 0) {
 			this.k = 0;
 			this.damp = 0;
@@ -247,8 +251,8 @@ const Gas = {
 		if (y + 1 < this.h && mArr[i]) this.swapPair(i, i + this.w, mArr, dArr, cpM, cpD);
 	},
 
-	accelBulkFace(a, b, j, ptot, outSum, damp, k) {
-		const pa = ptot[a], pb = ptot[b];
+	accelBulkFace(a, b, j, press, outSum, damp, k) {
+		const pa = press[a], pb = press[b];
 		let fl = j[a];
 		if (!pa && !pb && !fl) return;
 		fl = damp * fl + k * (pa - pb);
@@ -264,6 +268,7 @@ const Gas = {
 		else if (fl < 0) this.sendEdge(b, a, -fl, a, acc, cap);
 	},
 
+	// pressure counts only density above rest, so pigment holds a dense visible body instead of bursting into vacuum
 	// unmixable gases accelerate via shared total pressure and stay separated along a ~1-cell VOF seam
 	stepUnmixable(k, damp) {
 		const w = this.w, h = this.h, n = this.n;
@@ -272,14 +277,19 @@ const Gas = {
 		const ptot = this.ptot, outSum = this.outSum, outScale = this.outScale;
 		const bx = this.bx, by = this.by, bax = this.bax, bay = this.bay;
 
-		for (let i = 0; i < n; i++) ptot[i] = c0[i] + c1[i] + c2[i];
+		const press = this.press, rest = this.rest;
+		for (let i = 0; i < n; i++) {
+			const t = c0[i] + c1[i] + c2[i];
+			ptot[i] = t;
+			press[i] = t > rest ? t - rest : 0;
+		}
 		outSum.fill(0);
 		for (let y = 0; y < h; y++) {
 			const row = y * w, hasY = y + 1 < h;
 			for (let x = 0; x < w; x++) {
 				const i = row + x;
-				if (x + 1 < w) this.accelBulkFace(i, i + 1, bx, ptot, outSum, damp, k);
-				if (hasY) this.accelBulkFace(i, i + w, by, ptot, outSum, damp, k);
+				if (x + 1 < w) this.accelBulkFace(i, i + 1, bx, press, outSum, damp, k);
+				if (hasY) this.accelBulkFace(i, i + w, by, press, outSum, damp, k);
 			}
 		}
 		for (let i = 0; i < n; i++) {
@@ -298,7 +308,7 @@ const Gas = {
 	},
 
 	// forbidden directions act as a hard valve; allowed foreign gas applies symmetric Maxwell-Stefan drag
-	accelMixFace(a, b, j, rc, ptot, outSum, damp, k, c) {
+	accelMixFace(a, b, j, rc, press, ptot, outSum, damp, k, c) {
 		const ra = rc[a], rb = rc[b];
 		let fl = j[a];
 		if (!ra && !rb && !fl) return;
@@ -312,15 +322,16 @@ const Gas = {
 		}
 		const oa = ptot[a] - ra, ob = ptot[b] - rb;
 		const other = oa + ob;
+		const dp = press[a] - press[b];
 		if (!other) {
-			fl = damp * fl + k * (ra - rb);
+			fl = damp * fl + k * dp;
 		} else {
 			const f = other * this.invRef < 1 ? other * this.invRef : 1;
 			const q = this.pq;
 			const qa = ma === NO_COLOR ? 1 : q[c * 3 + ma];
 			const qb = mb === NO_COLOR ? 1 : q[c * 3 + mb];
 			const g = f * (oa * (1 - qa) + ob * (1 - qb)) / other;
-			fl = damp * (1 - 0.25 * g) * fl + k * (1 - g) * (ra - rb);
+			fl = damp * (1 - 0.25 * g) * fl + k * (1 - g) * dp;
 		}
 		for (let rival = 0; rival < 3; rival++) {
 			if (rival === c || !(alw & (1 << rival))) continue;
@@ -361,12 +372,13 @@ const Gas = {
 		}
 	},
 
+	// partial pressure is the species share of excess density, matching the unmixable rest rule
 	// one shared per-species face flux: opposite species cannot tie against each other through it
 	stepMixable(k, damp) {
 		this.signal.set(Field.v);
 		const w = this.w, h = this.h, n = this.n;
 		const c0 = Field.ch[0], c1 = Field.ch[1], c2 = Field.ch[2];
-		const cap = Field.cap, ptot = this.ptot;
+		const cap = Field.cap, ptot = this.ptot, press = this.press, rest = this.rest;
 		const outSum = this.outSum, outScale = this.outScale;
 
 		for (let i = 0; i < n; i++) ptot[i] = c0[i] + c1[i] + c2[i];
@@ -374,13 +386,17 @@ const Gas = {
 			const rc = c === 0 ? c0 : (c === 1 ? c1 : c2);
 			const cp = cap[c];
 			const jx = this.sx[c], jy = this.sy[c], ax = this.sax[c], ay = this.say[c];
+			for (let i = 0; i < n; i++) {
+				const t = ptot[i];
+				press[i] = t > rest ? rc[i] * (t - rest) / t : 0;
+			}
 			outSum.fill(0);
 			for (let y = 0; y < h; y++) {
 				const row = y * w, hasY = y + 1 < h;
 				for (let x = 0; x < w; x++) {
 					const i = row + x;
-					if (x + 1 < w) this.accelMixFace(i, i + 1, jx, rc, ptot, outSum, damp, k, c);
-					if (hasY) this.accelMixFace(i, i + w, jy, rc, ptot, outSum, damp, k, c);
+					if (x + 1 < w) this.accelMixFace(i, i + 1, jx, rc, press, ptot, outSum, damp, k, c);
+					if (hasY) this.accelMixFace(i, i + w, jy, rc, press, ptot, outSum, damp, k, c);
 				}
 			}
 			for (let i = 0; i < n; i++) {

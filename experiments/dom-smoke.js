@@ -54,7 +54,7 @@ check('field_init', scope('Field').n === 128 * 128, `n=${scope('Field').n}`);
 check('scene_presets', doc.querySelectorAll('#scene-select option').length === 6 &&
 	doc.getElementById('scene-select').value === '0', `scene=${doc.getElementById('scene-select').value}`);
 const ranges = doc.querySelectorAll('#rows input[type=range]');
-check('sliders', ranges.length === 28, `rows=${ranges.length}`);
+check('sliders', ranges.length === 29, `rows=${ranges.length}`);
 const speedSlider = doc.getElementById('ctrl-simSpeed');
 function setSpeed(speed) {
 	speedSlider.value = speed;

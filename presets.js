@@ -11,7 +11,7 @@ const SCENES = [
 ];
 
 const SCENE_DEFAULTS = {
-	gasSpeed: 65, gasDamping: 15, depletion: 0,
+	gasSpeed: 65, gasDamping: 15, gasRest: 128, depletion: 0,
 	mixMask: 0, mixRate: [50, 50, 50],
 	reactMask: 0, reactRate: [2, 2, 2], reactMode: 0, reactExponent: 1,
 	reactDir: [0, 1, 0], response: [0, 0, 0, 0, 0, 0],

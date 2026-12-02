@@ -12,6 +12,7 @@ const CONTROLS = [
 	{ key: 'simSpeed', label: 'Simulation speed', min: 0.125, max: 1, step: 0.125, unit: '×', hint: 'pace of the whole simulation, including rivals and the hold timer; 0.125× gives 8 real seconds per sim second' },
 	{ key: 'gasSpeed', label: 'Gas pressure speed', short: 'pressure', min: 0, max: 100, step: 1, unit: '%', hint: 'pressure wave propagation speed; 0 stops gas flow' },
 	{ key: 'gasDamping', label: 'Gas viscosity', short: 'viscosity', min: 0, max: 100, step: 1, unit: '%', hint: 'momentum drag; low = bouncy acoustic waves, high = thick viscous drift' },
+	{ key: 'gasRest', label: 'Gas rest density', short: 'rest', min: 0, max: 255, step: 1, unit: '', hint: 'pigment pushes outward only above this density; 0 = bursts into empty cells and fades dark, higher = dense visible territory' },
 	{ key: 'mixRate', label: 'Mix into other color', group: 'mix', kind: 'rate', hint: 'permeability at which each color pair enters the other color; unchecked or 0% acts as a wall' },
 	{ key: 'reactRate', label: 'Reaction', group: 'react', kind: 'rate', hint: 'percent of minority consumed per tick at full concentrations; dilute reagents react much slower' },
 	{ key: 'reactExponent', label: 'Reaction dilution exponent', short: 'dilution', min: 1, max: 2, step: 1, unit: '', hint: '1: slow trace consumption; 2: stronger suppression in dilute pigment' },

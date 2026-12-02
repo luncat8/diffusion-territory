@@ -8,6 +8,7 @@ const Settings = {
 	simSpeed: 0.125,
 	gasSpeed: 65,
 	gasDamping: 15,
+	gasRest: 128,
 	depletion: 0,
 	mixMask: 0,
 	mixRate: [50, 50, 50],

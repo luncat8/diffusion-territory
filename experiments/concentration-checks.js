@@ -16,7 +16,7 @@ function setup(w = 1, h = 1, over) {
 	Field.init(w, h);
 	Gas.init(w, h);
 	Object.assign(Settings, {
-		gasSpeed: 0, gasDamping: 100, mixMask: 7, mixRate: [100, 100, 100],
+		gasSpeed: 0, gasDamping: 100, gasRest: 0, mixMask: 7, mixRate: [100, 100, 100],
 		reactMask: 0, reactRate: [2, 2, 2], reactMode: 0, reactExponent: 1,
 		reactDir: [0, 1, 0], response: [0, 0, 0, 0, 0, 0], depletion: 0,
 		playerFlow: 0, maxMass: 0, sourceRate: 5, sourceMode: 0,

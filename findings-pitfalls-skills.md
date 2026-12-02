@@ -278,3 +278,12 @@ returning a real buffer) and `requestAnimationFrame = () => 0`, `performance.now
 `const` in classic scripts is not on `window`, so reach the sim objects with `w.eval('Field')` etc., not
 `w.Field`. Scripts must be inlined as real `<script>` tags with `runScripts: 'dangerously'` for the
 boot path to run.
+
+## ideal gas into vacuum turns paint into a fading ring
+
+With pressure equal to density, an isolated 255 brush in empty cells sends about 88 % of its mass outward on the
+first tick (`4k ≈ 0.88` at the default speed) and overshoots into an expanding acoustic ring. The peak drops from 255
+to about 70 in 2 ticks and to 1 by tick 300. Mass is exact, but the linear colour map shows black, and cells fall
+under the 5 % control threshold, which ends production. A rest density (`p = max(0, ρ - rest)`) gives
+paint a body: it settles near `rest` and grows only through production excess. Pin `gasRest: 0` in checks that
+test vacuum equalization or single-quantum spreading.
