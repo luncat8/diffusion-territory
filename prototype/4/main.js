@@ -70,6 +70,7 @@ const Main = {
 		$('clear').addEventListener('click', () => {
 			Field.reset();
 			Attention.reset();
+			Pressure.reset();
 			Field.analyze(Settings);
 		});
 		Loop.start();

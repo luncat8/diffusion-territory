@@ -142,11 +142,11 @@ const Attention = {
 				const x = i % w;
 				const y = (i / w) | 0;
 				let best = -1;
-				let bestV = 0;
-				if (x > 0 && dom[i - 1] !== c) { const t = v[(i - 1) * 3 + c]; if (t > bestV) { bestV = t; best = i - 1; } }
-				if (x + 1 < w && dom[i + 1] !== c) { const t = v[(i + 1) * 3 + c]; if (t > bestV) { bestV = t; best = i + 1; } }
-				if (y > 0 && dom[i - w] !== c) { const t = v[(i - w) * 3 + c]; if (t > bestV) { bestV = t; best = i - w; } }
-				if (y + 1 < h && dom[i + w] !== c) { const t = v[(i + w) * 3 + c]; if (t > bestV) { bestV = t; best = i + w; } }
+				let bestV = Infinity;
+				if (x > 0 && dom[i - 1] !== c) { const t = v[(i - 1) * 3 + c]; if (t < bestV) { bestV = t; best = i - 1; } }
+				if (x + 1 < w && dom[i + 1] !== c) { const t = v[(i + 1) * 3 + c]; if (t < bestV) { bestV = t; best = i + 1; } }
+				if (y > 0 && dom[i - w] !== c) { const t = v[(i - w) * 3 + c]; if (t < bestV) { bestV = t; best = i - w; } }
+				if (y + 1 < h && dom[i + w] !== c) { const t = v[(i + w) * 3 + c]; if (t < bestV) { bestV = t; best = i + w; } }
 				if (best < 0) continue;
 				const amt = cur * rate;
 				v[j + c] -= amt | 0;
@@ -154,7 +154,14 @@ const Attention = {
 				attn[best * 3 + c] += amt * 0.01;
 			}
 		}
-		for (let i = 0; i < seep.length; i++) seep[i] *= fade;
+		// the film lands one frame later minus its transit fade, so crossings
+		// build the gradient beyond the border instead of vanishing
+		for (let i = 0; i < seep.length; i++) {
+			const t = seep[i] * fade;
+			const m = t | 0;
+			v[i] += m;
+			seep[i] = t - m;
+		}
 	},
 
 	fade(s) {
